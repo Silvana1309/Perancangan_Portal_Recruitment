@@ -6,9 +6,9 @@ use App\Jobs\AnalyzeApplicationCv;
 use App\Models\ApplicationHistory;
 use App\Models\JobApplication;
 use App\Models\Vacancy;
+use App\Support\ResumeFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -39,12 +39,8 @@ class ApplicationController extends Controller
     public function downloadResume(Request $request, JobApplication $jobApplication): StreamedResponse
     {
         abort_unless($jobApplication->user_id === $request->user()->id, 404);
-        abort_unless(Storage::disk('local')->exists($jobApplication->resume_path), 404);
 
-        return Storage::disk('local')->download(
-            $jobApplication->resume_path,
-            'CV-'.str($jobApplication->full_name)->slug().'.'.pathinfo($jobApplication->resume_path, PATHINFO_EXTENSION),
-        );
+        return ResumeFile::response($jobApplication, $request->boolean('unduh'));
     }
 
     public function store(Request $request, Vacancy $vacancy): RedirectResponse
@@ -88,6 +84,10 @@ class ApplicationController extends Controller
             'title' => 'Lamaran berhasil dikirim',
             'description' => 'Lamaran Anda telah diterima dan menunggu ditinjau oleh tim rekrutmen.',
         ]);
+
+        if (! $user->phone) {
+            $user->update(['phone' => $validated['phone']]);
+        }
 
         AnalyzeApplicationCv::dispatchAfterResponse($application);
 

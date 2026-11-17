@@ -44,7 +44,10 @@
                 <div class="candidate-info-row"><span>Email</span><strong>{{ $jobApplication->email }}</strong></div>
                 <div class="candidate-info-row"><span>Telepon</span><strong>{{ $jobApplication->phone }}</strong></div>
                 <div class="candidate-info-row"><span>Tanggal melamar</span><strong>{{ $jobApplication->created_at->format('d M Y') }}</strong></div>
-                <a class="button button-outline button-full" href="{{ route('applications.resume', $jobApplication) }}">Unduh CV saya <span aria-hidden="true">↓</span></a>
+                @if (str_ends_with(strtolower($jobApplication->resume_path), '.pdf'))
+                    <a class="button button-outline button-full" href="{{ route('applications.resume', $jobApplication) }}" target="_blank" rel="noopener">Lihat CV saya <span aria-hidden="true">↗</span></a>
+                @endif
+                <a class="button button-outline button-full" href="{{ route('applications.resume', [$jobApplication, 'unduh' => 1]) }}">Unduh CV saya <span aria-hidden="true">↓</span></a>
             </aside>
         </div>
     </section>

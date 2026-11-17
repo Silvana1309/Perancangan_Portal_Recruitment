@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Vacancy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +56,21 @@ class VacancyManagementController extends Controller
         $vacancy->update($data);
 
         return to_route('hrd.vacancies.edit', $vacancy)->with('success', 'Perubahan lowongan berhasil disimpan.');
+    }
+
+    /**
+     * Applications and their history are removed by the database cascade; the CV files are removed here
+     * so no candidate data is left behind.
+     */
+    public function destroy(Vacancy $vacancy): RedirectResponse
+    {
+        $resumePaths = $vacancy->applications()->pluck('resume_path')->filter()->all();
+        $title = $vacancy->title;
+
+        DB::transaction(fn () => $vacancy->delete());
+        Storage::disk('local')->delete($resumePaths);
+
+        return to_route('hrd.vacancies.index')->with('success', 'Lowongan "'.$title.'" beserta '.count($resumePaths).' lamaran dan CV-nya berhasil dihapus.');
     }
 
     public function close(Vacancy $vacancy): RedirectResponse

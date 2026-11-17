@@ -7,7 +7,10 @@
     <div class="hrd-page-title">
         <div><a class="back-link" href="{{ route('hrd.applications.index') }}">← Kembali ke daftar kandidat</a><h1>{{ $application->full_name }}</h1><p>{{ $application->vacancy->title }} · Lamaran {{ $application->created_at->format('d M Y') }}</p></div>
         <div class="candidate-actions">
-            <a class="button button-outline" href="{{ route('hrd.applications.resume', $application) }}">Unduh CV <span aria-hidden="true">↓</span></a>
+            @if ($cvViewable)
+                <a class="button button-outline" href="{{ route('hrd.applications.resume', $application) }}" target="_blank" rel="noopener">Lihat CV <span aria-hidden="true">↗</span></a>
+            @endif
+            <a class="button button-outline" href="{{ route('hrd.applications.resume', [$application, 'unduh' => 1]) }}">Unduh CV <span aria-hidden="true">↓</span></a>
             <form action="{{ route('hrd.applications.analyze', $application) }}" method="POST">@csrf<button class="button button-ai" type="submit">✳ {{ $application->ai_score !== null ? 'Analisis ulang' : 'Analisis dengan Gemini' }}</button></form>
         </div>
     </div>
@@ -15,8 +18,19 @@
         <div class="review-main">
             <section class="panel-card candidate-profile">
                 <h2>Profil kandidat</h2>
-                <div class="profile-fields"><div><span>Email</span><strong><a href="mailto:{{ $application->email }}">{{ $application->email }}</a></strong></div><div><span>Telepon</span><strong><a href="tel:{{ $application->phone }}">{{ $application->phone }}</a></strong></div><div><span>Posisi</span><strong>{{ $application->vacancy->title }}</strong></div><div><span>Departemen</span><strong>{{ $application->vacancy->department }}</strong></div></div>
+                <div class="profile-fields"><div><span>Email</span><strong><a href="mailto:{{ $application->email }}">{{ $application->email }}</a></strong></div><div><span>Telepon</span><strong><a href="tel:{{ $application->phone }}">{{ $application->phone }}</a></strong></div><div><span>Posisi</span><strong>{{ $application->vacancy->title }}</strong></div><div><span>Departemen</span><strong>{{ $application->vacancy->department }}</strong></div>@if ($application->applicant?->city)<div><span>Domisili</span><strong>{{ $application->applicant->city }}</strong></div>@endif @if ($application->applicant?->portfolio_url)<div><span>Portofolio</span><strong><a href="{{ $application->applicant->portfolio_url }}" target="_blank" rel="noopener noreferrer">Buka tautan</a></strong></div>@endif</div>
                 @if ($application->cover_letter)<h3>Pesan kandidat</h3><p class="candidate-letter">{{ $application->cover_letter }}</p>@endif
+            </section>
+            <section class="panel-card cv-preview-card">
+                <div class="panel-heading"><div><h2>CV kandidat</h2><p>{{ $cvViewable ? 'Dibaca langsung di halaman ini.' : 'File DOCX tidak dapat ditampilkan di browser. Silakan unduh untuk membacanya.' }}</p></div>
+                    @if ($cvViewable)<a class="small-action" href="{{ route('hrd.applications.resume', $application) }}" target="_blank" rel="noopener">Buka layar penuh ↗</a>@endif
+                </div>
+                @if ($cvViewable)
+                    <iframe class="cv-preview" src="{{ route('hrd.applications.resume', $application) }}#view=FitH" title="CV {{ $application->full_name }}"></iframe>
+                    <p class="cv-preview-fallback">CV tidak tampil (misalnya di HP)? <a href="{{ route('hrd.applications.resume', $application) }}" target="_blank" rel="noopener">Buka CV di tab baru</a>.</p>
+                @else
+                    <a class="button button-outline" href="{{ route('hrd.applications.resume', [$application, 'unduh' => 1]) }}">Unduh CV <span aria-hidden="true">↓</span></a>
+                @endif
             </section>
             <section class="panel-card ai-analysis-card">
                 <div class="panel-heading"><div><h2>Analisis kecocokan CV</h2><p>Evaluasi Gemini terhadap kriteria posisi</p></div>@if ($application->ai_score !== null)<span class="score-large">{{ $application->ai_score }}<small>/100</small></span>@endif</div>

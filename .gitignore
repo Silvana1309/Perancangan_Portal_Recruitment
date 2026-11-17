@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Dokumen skripsi (diagram, laporan QA) disimpan di luar proyek
+/docs

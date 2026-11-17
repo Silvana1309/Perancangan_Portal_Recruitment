@@ -21,10 +21,13 @@
                             <td><span class="status-badge {{ $vacancy->is_active ? 'status-accepted' : 'status-rejected' }}">{{ $vacancy->is_active ? 'Aktif' : 'Ditutup' }}</span></td>
                             <td>{{ $vacancy->closes_at?->format('d M Y') ?? '—' }}</td>
                             <td class="table-actions">
-                                <a class="small-action" href="{{ route('hrd.vacancies.edit', $vacancy) }}">Ubah</a>
+                                <a class="small-action" href="{{ route('hrd.vacancies.edit', $vacancy) }}">Edit</a>
                                 @if ($vacancy->is_active)
                                     <form action="{{ route('hrd.vacancies.close', $vacancy) }}" method="POST" onsubmit="return confirm('Tutup lowongan ini? Lamaran yang sudah masuk tetap tersimpan.')">@csrf @method('PUT')<button class="small-action small-action-danger" type="submit">Tutup</button></form>
                                 @endif
+                                <form action="{{ route('hrd.vacancies.destroy', $vacancy) }}" method="POST" data-confirm="{{ $vacancy->applications_count
+                                    ? 'Hapus lowongan "'.$vacancy->title.'"? '.$vacancy->applications_count.' lamaran beserta CV kandidatnya ikut terhapus permanen. Jika hanya ingin berhenti menerima lamaran, pilih Tutup.'
+                                    : 'Hapus lowongan "'.$vacancy->title.'" secara permanen?' }}" onsubmit="return confirm(this.dataset.confirm)">@csrf @method('DELETE')<button class="small-action small-action-danger" type="submit">Hapus</button></form>
                             </td>
                         </tr>
                     @empty

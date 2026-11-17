@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ApplicationHistory;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use App\Models\JobApplication;
 use App\Models\User;
@@ -107,6 +108,79 @@ class RecruitmentPortalTest extends TestCase
         $this->get('http://localhost:8001/hrd/login')->assertOk()->assertSee('http://127.0.0.1:8000', false);
         $this->get('http://localhost:8001/login')->assertNotFound();
         $this->get('http://localhost:8001/lowongan/'.$vacancy->slug)->assertNotFound();
+    }
+
+    public function test_verification_email_is_branded_space_and_shapes_in_indonesian(): void
+    {
+        config(['app.name' => 'Space & Shapes']);
+        $user = User::factory()->unverified()->create(['name' => 'Budi']);
+
+        $mail = (new VerifyEmail)->toMail($user);
+        $html = (string) $mail->render();
+        $text = (string) app(\Illuminate\Mail\Markdown::class)->renderText($mail->markdown, $mail->data());
+
+        $this->assertSame('Verifikasi email akun pelamar Space & Shapes', $mail->subject);
+        foreach ([$html, $text] as $body) {
+            $this->assertStringNotContainsStringIgnoringCase('laravel', $body);
+            $this->assertStringContainsString('Halo Budi', $body);
+            $this->assertStringContainsString('tidak bisa diklik', $body);
+        }
+        $this->assertStringContainsString('Space &amp; Shapes', $html);
+    }
+
+    public function test_applicant_can_reset_a_forgotten_password_from_the_login_page(): void
+    {
+        Notification::fake();
+        $applicant = $this->createApplicant();
+        $applicant->forceFill(['email_verified_at' => null])->save();
+
+        $this->get(route('login'))->assertOk()->assertSee(route('password.request'), false);
+        $this->get(route('password.request'))->assertOk()->assertSee('Atur ulang kata sandi');
+
+        $this->post(route('password.email'), ['email' => $applicant->email])
+            ->assertSessionHas('success');
+
+        $token = null;
+        Notification::assertSentTo($applicant, ResetPassword::class, function (ResetPassword $notification) use ($applicant, &$token) {
+            $token = $notification->token;
+            $mail = $notification->toMail($applicant);
+            $html = (string) $mail->render();
+
+            return $mail->subject === 'Atur ulang kata sandi akun Space & Shapes'
+                && str_contains($mail->actionUrl, '/atur-ulang-kata-sandi/'.$token)
+                && ! str_contains(strtolower($html), 'laravel');
+        });
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $applicant->email]))
+            ->assertOk()->assertSee($applicant->email);
+
+        $this->post(route('password.update'), [
+            'token' => 'token-salah', 'email' => $applicant->email,
+            'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->post(route('password.update'), [
+            'token' => $token, 'email' => $applicant->email,
+            'password' => 'sandi-baru-123', 'password_confirmation' => 'sandi-baru-123',
+        ])->assertRedirect(route('login'));
+
+        $applicant->refresh();
+        $this->assertTrue(Hash::check('sandi-baru-123', $applicant->password));
+        $this->assertTrue($applicant->hasVerifiedEmail());
+        $this->post(route('login.store'), ['email' => $applicant->email, 'password' => 'sandi-baru-123'])
+            ->assertRedirect(route('applications.index'));
+    }
+
+    public function test_forgot_password_does_not_reveal_accounts_or_reset_hrd_accounts(): void
+    {
+        Notification::fake();
+        $hrd = User::factory()->create(['role' => 'hrd']);
+
+        foreach ([$hrd->email, 'tidak-ada@example.com'] as $email) {
+            $this->post(route('password.email'), ['email' => $email])->assertSessionHas('success');
+        }
+
+        Notification::assertNothingSent();
     }
 
     public function test_applicant_must_verify_email_before_applying(): void
@@ -558,6 +632,134 @@ class RecruitmentPortalTest extends TestCase
 
         $this->post(route('hrd.vacancies.store'), [...$vacancy, 'title' => 'Lain', 'workplace' => 'Kadang-kadang'])
             ->assertSessionHasErrors('workplace');
+    }
+
+    public function test_hrd_can_open_and_save_the_vacancy_edit_form(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'hrd']));
+        $vacancy = $this->createVacancy('Frontend Engineer', 'Engineering');
+
+        $this->get(route('hrd.vacancies.create'))->assertOk()->assertSee('<option value="WFH"', false);
+        $this->get(route('hrd.vacancies.edit', $vacancy))
+            ->assertOk()
+            ->assertSee('value="Frontend Engineer"', false)
+            ->assertSee('<option value="Part-time"', false);
+
+        $this->put(route('hrd.vacancies.update', $vacancy), [
+            'title' => 'Senior Frontend Engineer',
+            'department' => 'Engineering',
+            'location' => 'Bandung',
+            'employment_type' => 'Part-time',
+            'workplace' => 'WFH',
+            'description' => 'Memimpin pengembangan antarmuka.',
+            'requirements_text' => "React\nTypeScript",
+            'is_active' => '1',
+        ])->assertRedirect(route('hrd.vacancies.edit', $vacancy))->assertSessionHas('success');
+
+        $this->assertDatabaseHas('vacancies', ['id' => $vacancy->id, 'title' => 'Senior Frontend Engineer', 'location' => 'Bandung', 'employment_type' => 'Part-time', 'workplace' => 'WFH']);
+    }
+
+    public function test_applicant_can_check_and_update_profile_and_password(): void
+    {
+        $applicant = $this->createApplicant();
+        $applicant->update(['password' => 'password-lama']);
+        $this->makeJobApplication($this->createVacancy('Frontend Engineer', 'Engineering'), $applicant);
+
+        $this->actingAs($applicant)->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee($applicant->email)
+            ->assertSee('1 terkirim · 1 masih diproses');
+
+        $this->put(route('profile.update'), ['name' => 'Ayu P.', 'phone' => 'bukan nomor'])->assertSessionHasErrors('phone');
+
+        $this->put(route('profile.update'), [
+            'name' => 'Ayu P.',
+            'phone' => '+62 812-3456-789',
+            'city' => 'Bandung',
+            'portfolio_url' => 'https://example.com/ayu',
+        ])->assertRedirect(route('profile.show'));
+        $this->assertDatabaseHas('users', ['id' => $applicant->id, 'name' => 'Ayu P.', 'phone' => '+62 812-3456-789', 'city' => 'Bandung', 'email' => $applicant->email]);
+
+        $this->put(route('profile.update'), ['name' => 'Ayu P.', 'portfolio_url' => 'javascript:alert(1)'])->assertSessionHasErrors('portfolio_url');
+
+        $this->put(route('profile.password'), ['current_password' => 'salah', 'password' => 'password-baru', 'password_confirmation' => 'password-baru'])
+            ->assertSessionHasErrorsIn('password', 'current_password');
+        $this->put(route('profile.password'), ['current_password' => 'password-lama', 'password' => 'password-baru', 'password_confirmation' => 'password-baru'])
+            ->assertRedirect(route('profile.show'));
+        $this->assertTrue(Hash::check('password-baru', $applicant->fresh()->password));
+    }
+
+    public function test_profile_is_private_to_the_logged_in_applicant(): void
+    {
+        $this->get(route('profile.show'))->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create(['role' => 'hrd']))->get(route('profile.show'))->assertForbidden();
+    }
+
+    public function test_pdf_cv_opens_in_the_browser_and_can_still_be_downloaded(): void
+    {
+        $vacancy = $this->createVacancy('Frontend Engineer', 'Engineering');
+        $applicant = $this->createApplicant();
+        $application = $this->makeJobApplication($vacancy, $applicant);
+        Storage::disk('local')->put($application->resume_path, "%PDF-1.4\n%contoh CV\n");
+
+        $this->actingAs(User::factory()->create(['role' => 'hrd']));
+        $this->get(route('hrd.applications.show', $application))
+            ->assertOk()
+            ->assertSee('<iframe class="cv-preview"', false)
+            ->assertSee('Lihat CV');
+
+        $this->get(route('hrd.applications.resume', $application))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Content-Disposition', 'inline; filename=CV-ayu-pratama.pdf');
+
+        $this->assertStringStartsWith('attachment', $this->get(route('hrd.applications.resume', [$application, 'unduh' => 1]))->headers->get('Content-Disposition'));
+
+        // Other pages still refuse to be framed.
+        $this->get(route('hrd.applications.show', $application))->assertHeader('X-Frame-Options', 'DENY');
+
+        $this->actingAs($applicant)->get(route('applications.resume', $application))
+            ->assertHeader('Content-Disposition', 'inline; filename=CV-ayu-pratama.pdf');
+    }
+
+    public function test_file_that_is_not_really_a_pdf_is_only_downloaded(): void
+    {
+        $application = $this->makeJobApplication($this->createVacancy('Frontend Engineer', 'Engineering'), $this->createApplicant());
+        Storage::disk('local')->put($application->resume_path, '<html><script>alert(1)</script></html>');
+
+        $this->actingAs(User::factory()->create(['role' => 'hrd']));
+        $this->get(route('hrd.applications.show', $application))->assertOk()->assertDontSee('<iframe class="cv-preview"', false);
+
+        $response = $this->get(route('hrd.applications.resume', $application))->assertOk();
+        $this->assertStringStartsWith('attachment', $response->headers->get('Content-Disposition'));
+        $response->assertHeader('X-Frame-Options', 'DENY');
+    }
+
+    public function test_hrd_can_delete_vacancy_with_its_applications_and_cv_files(): void
+    {
+        $vacancy = $this->createVacancy('Frontend Engineer', 'Engineering');
+        $other = $this->createVacancy('People Associate', 'People & Culture');
+        $application = $this->makeJobApplication($vacancy, $this->createApplicant());
+        Storage::disk('local')->assertExists($application->resume_path);
+
+        $this->actingAs(User::factory()->create(['role' => 'applicant']))->delete(route('hrd.vacancies.destroy', $vacancy))->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'hrd']))
+            ->get(route('hrd.vacancies.index'))
+            ->assertSee('1 lamaran beserta CV kandidatnya ikut terhapus permanen');
+
+        $this->delete(route('hrd.vacancies.destroy', $vacancy))
+            ->assertRedirect(route('hrd.vacancies.index'))
+            ->assertSessionHas('success');
+
+        $this->assertModelMissing($vacancy);
+        $this->assertModelMissing($application);
+        $this->assertDatabaseMissing('application_histories', ['job_application_id' => $application->id]);
+        Storage::disk('local')->assertMissing($application->resume_path);
+        $this->assertModelExists($other);
     }
 
     private function createVacancy(string $title, string $department, bool $isActive = true): Vacancy

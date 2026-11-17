@@ -6,13 +6,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>Masuk HRD — Space & Shapes</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/space-and-shapes-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="hrd-body hrd-auth">
     <main class="auth-card hrd-auth-card">
         <div class="hrd-brand">
-            <img src="{{ asset('images/space-and-shapes-symbol.png') }}" alt="">
-            <span>Space <b>&</b> Shapes<small>TALENT ACQUISITION</small></span>
+            <img src="{{ asset('images/space-and-shapes-logo.png') }}" alt="Space &amp; Shapes">
+            <small>TALENT ACQUISITION</small>
         </div>
         <span class="eyebrow eyebrow-dark">DASHBOARD HRD</span>
         <h1>Masuk tim HRD</h1>

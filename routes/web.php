@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Hrd\ApplicationReviewController;
 use App\Http\Controllers\Hrd\DashboardController;
 use App\Http\Controllers\Hrd\VacancyManagementController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VacancyController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +21,10 @@ Route::middleware('portal:applicant')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1')->name('login.store');
         Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register.store');
+        Route::get('/lupa-kata-sandi', [PasswordResetController::class, 'requestForm'])->name('password.request');
+        Route::post('/lupa-kata-sandi', [PasswordResetController::class, 'sendLink'])->middleware('throttle:3,1')->name('password.email');
+        Route::get('/atur-ulang-kata-sandi/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+        Route::post('/atur-ulang-kata-sandi', [PasswordResetController::class, 'reset'])->middleware('throttle:6,1')->name('password.update');
     });
 
     // The signed link is the proof, so it also works from another browser or the Gmail app.
@@ -27,6 +33,9 @@ Route::middleware('portal:applicant')->group(function () {
     Route::middleware(['auth', 'role:applicant'])->group(function () {
         Route::get('/email/verifikasi', [AuthController::class, 'verificationNotice'])->name('verification.notice');
         Route::post('/email/verifikasi-ulang', [AuthController::class, 'resendVerificationEmail'])->middleware('throttle:3,1')->name('verification.send');
+        Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+        Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profil/kata-sandi', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
     });
 
     Route::middleware(['auth', 'role:applicant', 'verified'])->group(function () {
@@ -51,6 +60,7 @@ Route::prefix('hrd')->name('hrd.')->middleware('portal:hrd')->group(function () 
         Route::get('/lowongan/{vacancy}/ubah', [VacancyManagementController::class, 'edit'])->name('vacancies.edit');
         Route::put('/lowongan/{vacancy}', [VacancyManagementController::class, 'update'])->name('vacancies.update');
         Route::put('/lowongan/{vacancy}/tutup', [VacancyManagementController::class, 'close'])->name('vacancies.close');
+        Route::delete('/lowongan/{vacancy}', [VacancyManagementController::class, 'destroy'])->name('vacancies.destroy');
         Route::get('/lamaran', [ApplicationReviewController::class, 'index'])->name('applications.index');
         Route::get('/lamaran/{jobApplication}', [ApplicationReviewController::class, 'show'])->name('applications.show');
         Route::get('/lamaran/{jobApplication}/cv', [ApplicationReviewController::class, 'downloadResume'])->name('applications.resume');

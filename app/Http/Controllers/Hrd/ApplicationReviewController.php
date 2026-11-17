@@ -9,12 +9,12 @@ use App\Models\ApplicationHistory;
 use App\Models\JobApplication;
 use App\Models\Vacancy;
 use App\Services\GeminiCvScreeningService;
+use App\Support\ResumeFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -58,22 +58,18 @@ class ApplicationReviewController extends Controller
 
     public function show(JobApplication $jobApplication): View
     {
-        $jobApplication->load(['vacancy', 'histories.actor']);
+        $jobApplication->load(['vacancy', 'applicant', 'histories.actor']);
 
         return view('hrd.applications.show', [
             'application' => $jobApplication,
             'statuses' => self::statuses(),
+            'cvViewable' => ResumeFile::isViewable($jobApplication),
         ]);
     }
 
-    public function downloadResume(JobApplication $jobApplication): StreamedResponse
+    public function downloadResume(Request $request, JobApplication $jobApplication): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($jobApplication->resume_path), 404);
-
-        return Storage::disk('local')->download(
-            $jobApplication->resume_path,
-            'CV-'.str($jobApplication->full_name)->slug().'.'.pathinfo($jobApplication->resume_path, PATHINFO_EXTENSION),
-        );
+        return ResumeFile::response($jobApplication, $request->boolean('unduh'));
     }
 
     public function updateStatus(Request $request, JobApplication $jobApplication): RedirectResponse

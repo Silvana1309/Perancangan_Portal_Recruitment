@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard HRD — Space & Shapes')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/space-and-shapes-logo.png') }}">
     <meta name="description" content="Dashboard rekrutmen Space & Shapes.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="hrd-body">
     <aside class="hrd-sidebar">
         <a href="{{ route('hrd.dashboard') }}" class="hrd-brand">
-            <img src="{{ asset('images/space-and-shapes-symbol.png') }}" alt="">
-            <span>Space <b>&</b> Shapes<small>TALENT ACQUISITION</small></span>
+            <img src="{{ asset('images/space-and-shapes-logo.png') }}" alt="Space &amp; Shapes">
+            <small>TALENT ACQUISITION</small>
         </a>
         <span class="sidebar-label">WORKSPACE</span>
         <nav class="sidebar-nav" aria-label="Navigasi HRD">

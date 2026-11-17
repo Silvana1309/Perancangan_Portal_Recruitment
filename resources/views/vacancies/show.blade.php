@@ -64,7 +64,7 @@
                     <div class="candidate-identity"><strong>{{ auth()->user()->name }}</strong><span>{{ auth()->user()->email }}</span></div>
 
                     <label for="phone">Nomor telepon</label>
-                    <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" required>
+                    <input id="phone" name="phone" type="tel" value="{{ old('phone', auth()->user()->phone) }}" autocomplete="tel" required>
                     @error('phone') <span class="field-error">{{ $message }}</span> @enderror
 
                     <label for="resume">CV (PDF, DOCX · maks. 5 MB)</label>

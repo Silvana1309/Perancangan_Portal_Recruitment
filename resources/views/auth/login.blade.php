@@ -23,7 +23,10 @@
                 <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
                 <label for="password">Kata sandi</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
-                <label class="remember-label"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
+                <div class="login-options">
+                    <label class="remember-label"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
+                    <a href="{{ route('password.request') }}">Lupa kata sandi?</a>
+                </div>
                 <button class="button button-primary button-full" type="submit">Masuk <span aria-hidden="true">→</span></button>
             </form>
             <p class="auth-switch">Belum punya akun pelamar? <a href="{{ route('register') }}">Daftar sekarang</a></p>

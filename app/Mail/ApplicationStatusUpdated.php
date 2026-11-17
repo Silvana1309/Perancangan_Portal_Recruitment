@@ -41,6 +41,7 @@ class ApplicationStatusUpdated extends Mailable
 
         return new Content(
             view: 'emails.application-status-updated',
+            text: 'emails.application-status-updated-text',
             with: ['status' => $statuses[$this->application->status] ?? $this->application->status],
         );
     }
