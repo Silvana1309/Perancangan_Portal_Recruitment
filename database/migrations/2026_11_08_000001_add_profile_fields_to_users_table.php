@@ -8,17 +8,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('phone', 30)->nullable()->after('email');
-            $table->string('city', 100)->nullable()->after('phone');
-            $table->string('portfolio_url')->nullable()->after('city');
+        Schema::table('pengguna', function (Blueprint $table) {
+            $table->string('no_telepon', 30)->nullable()->after('email');
+            $table->string('domisili', 100)->nullable()->after('no_telepon');
+            $table->string('url_portofolio')->nullable()->after('domisili');
         });
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['phone', 'city', 'portfolio_url']);
+        Schema::table('pengguna', function (Blueprint $table) {
+            $table->dropColumn(['no_telepon', 'domisili', 'url_portofolio']);
         });
     }
 };

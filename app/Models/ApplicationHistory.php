@@ -7,31 +7,37 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApplicationHistory extends Model
 {
+    public const CREATED_AT = 'dibuat_pada';
+
+    public const UPDATED_AT = 'diperbarui_pada';
+
+    protected $table = 'riwayat_lamaran';
+
     protected $fillable = [
-        'job_application_id',
-        'user_id',
-        'type',
-        'from_status',
-        'to_status',
-        'title',
-        'description',
-        'metadata',
+        'id_lamaran',
+        'id_pengguna',
+        'jenis',
+        'status_awal',
+        'status_baru',
+        'judul',
+        'keterangan',
+        'data_tambahan',
     ];
 
     protected function casts(): array
     {
         return [
-            'metadata' => 'array',
+            'data_tambahan' => 'array',
         ];
     }
 
     public function application(): BelongsTo
     {
-        return $this->belongsTo(JobApplication::class, 'job_application_id');
+        return $this->belongsTo(JobApplication::class, 'id_lamaran');
     }
 
     public function actor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'id_pengguna');
     }
 }

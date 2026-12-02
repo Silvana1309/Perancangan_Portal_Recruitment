@@ -8,36 +8,37 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('job_applications', function (Blueprint $table) {
-            $table->foreignId('user_id')->nullable()->after('vacancy_id')->constrained()->nullOnDelete();
-            $table->unsignedTinyInteger('ai_score')->nullable()->after('status');
-            $table->json('ai_analysis')->nullable()->after('ai_score');
+        Schema::table('lamaran', function (Blueprint $table) {
+            $table->foreignId('id_pengguna')->nullable()->after('id_lowongan')->constrained('pengguna')->nullOnDelete();
+            $table->unsignedTinyInteger('skor_ai')->nullable()->after('status');
+            $table->json('hasil_analisis_ai')->nullable()->after('skor_ai');
             $table->index('status');
         });
 
-        Schema::create('application_histories', function (Blueprint $table) {
+        Schema::create('riwayat_lamaran', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('job_application_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('type');
-            $table->string('from_status')->nullable();
-            $table->string('to_status')->nullable();
-            $table->string('title');
-            $table->text('description')->nullable();
-            $table->json('metadata')->nullable();
-            $table->timestamps();
-            $table->index(['job_application_id', 'created_at']);
+            $table->foreignId('id_lamaran')->constrained('lamaran')->cascadeOnDelete();
+            $table->foreignId('id_pengguna')->nullable()->constrained('pengguna')->nullOnDelete();
+            $table->string('jenis');
+            $table->string('status_awal')->nullable();
+            $table->string('status_baru')->nullable();
+            $table->string('judul');
+            $table->text('keterangan')->nullable();
+            $table->json('data_tambahan')->nullable();
+            $table->timestamp('dibuat_pada')->nullable();
+            $table->timestamp('diperbarui_pada')->nullable();
+            $table->index(['id_lamaran', 'dibuat_pada']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('application_histories');
+        Schema::dropIfExists('riwayat_lamaran');
 
-        Schema::table('job_applications', function (Blueprint $table) {
+        Schema::table('lamaran', function (Blueprint $table) {
             $table->dropIndex(['status']);
-            $table->dropConstrainedForeignId('user_id');
-            $table->dropColumn(['ai_score', 'ai_analysis']);
+            $table->dropConstrainedForeignId('id_pengguna');
+            $table->dropColumn(['skor_ai', 'hasil_analisis_ai']);
         });
     }
 };

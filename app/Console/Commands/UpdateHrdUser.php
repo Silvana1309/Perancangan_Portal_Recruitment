@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\RealEmail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -18,7 +19,7 @@ class UpdateHrdUser extends Command
     public function handle(): int
     {
         $currentEmail = $this->ask('Email HRD saat ini');
-        $user = User::where('email', $currentEmail)->where('role', 'hrd')->first();
+        $user = User::where('email', $currentEmail)->where('peran', 'hrd')->first();
 
         if (! $user) {
             $this->error("Akun HRD dengan email {$currentEmail} tidak ditemukan.");
@@ -26,8 +27,8 @@ class UpdateHrdUser extends Command
             return self::FAILURE;
         }
 
-        $name = $this->ask('Nama baru (Enter = tetap)', $user->name);
-        $email = $this->ask('Email baru (Enter = tetap)', $user->email);
+        $name = $this->ask('Nama baru (Enter = tetap)', $user->nama);
+        $email = strtolower(trim((string) $this->ask('Email baru, harus bisa menerima kode login (Enter = tetap)', $user->email)));
         $password = $this->secret('Kata sandi baru, minimal 8 karakter (kosongkan = tetap)');
 
         if ($password) {
@@ -44,7 +45,8 @@ class UpdateHrdUser extends Command
             compact('name', 'email', 'password'),
             [
                 'name' => ['required', 'string', 'max:150'],
-                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+                // The login code is emailed here, so the address must really receive mail.
+                'email' => ['required', 'email:rfc,strict', 'max:255', new RealEmail, Rule::unique('pengguna', 'email')->ignore($user->id)],
                 'password' => ['nullable', 'string', Password::min(8)],
             ],
         );
@@ -57,15 +59,15 @@ class UpdateHrdUser extends Command
             return self::FAILURE;
         }
 
-        $user->fill(['name' => $name, 'email' => $email]);
+        $user->fill(['nama' => $name, 'email' => $email]);
 
         if ($password) {
-            $user->password = Hash::make($password);
+            $user->kata_sandi = Hash::make($password);
         }
 
         $user->save();
 
-        $this->info("Akun HRD diperbarui: {$user->name} ({$user->email}).");
+        $this->info("Akun HRD diperbarui: {$user->nama} ({$user->email}).");
 
         return self::SUCCESS;
     }

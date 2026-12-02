@@ -14,11 +14,11 @@ class ResumeFile
      */
     public static function isViewable(JobApplication $application): bool
     {
-        if (strtolower(pathinfo($application->resume_path, PATHINFO_EXTENSION)) !== 'pdf') {
+        if (strtolower(pathinfo($application->file_cv, PATHINFO_EXTENSION)) !== 'pdf') {
             return false;
         }
 
-        $stream = Storage::disk('local')->readStream($application->resume_path);
+        $stream = Storage::disk('local')->readStream($application->file_cv);
 
         if (! $stream) {
             return false;
@@ -32,15 +32,15 @@ class ResumeFile
 
     public static function response(JobApplication $application, bool $download): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($application->resume_path), 404);
+        abort_unless(Storage::disk('local')->exists($application->file_cv), 404);
 
-        $name = 'CV-'.str($application->full_name)->slug().'.'.pathinfo($application->resume_path, PATHINFO_EXTENSION);
+        $name = 'CV-'.str($application->nama_lengkap)->slug().'.'.pathinfo($application->file_cv, PATHINFO_EXTENSION);
 
         if ($download || ! self::isViewable($application)) {
-            return Storage::disk('local')->download($application->resume_path, $name);
+            return Storage::disk('local')->download($application->file_cv, $name);
         }
 
-        $response = Storage::disk('local')->response($application->resume_path, $name, [
+        $response = Storage::disk('local')->response($application->file_cv, $name, [
             'Content-Type' => 'application/pdf',
         ], 'inline');
 

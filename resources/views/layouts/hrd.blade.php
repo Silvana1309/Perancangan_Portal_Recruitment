@@ -20,9 +20,10 @@
             <a href="{{ route('hrd.dashboard') }}" @class(['active' => request()->routeIs('hrd.dashboard')])><span>◫</span> Dashboard</a>
             <a href="{{ route('hrd.vacancies.index') }}" @class(['active' => request()->routeIs('hrd.vacancies.*')])><span>▤</span> Lowongan kerja</a>
             <a href="{{ route('hrd.applications.index') }}" @class(['active' => request()->routeIs('hrd.applications.*')])><span>◉</span> Kandidat &amp; CV</a>
+            <a href="{{ route('hrd.selection.index') }}" @class(['active' => request()->routeIs('hrd.selection.*')])><span>☰</span> Kriteria seleksi</a>
         </nav>
         <div class="sidebar-bottom">
-            <div class="hrd-user"><span class="user-avatar">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><div><strong>{{ auth()->user()->name }}</strong><small>Administrator HRD</small></div></div>
+            <div class="hrd-user"><span class="user-avatar">{{ strtoupper(mb_substr(auth()->user()->nama, 0, 1)) }}</span><div><strong>{{ auth()->user()->nama }}</strong><small>Administrator HRD</small></div></div>
             <form action="{{ route('logout') }}" method="POST">@csrf<button class="sidebar-logout" type="submit">↪ <span>Keluar</span></button></form>
         </div>
     </aside>

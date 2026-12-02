@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Space & Shapes — Karier dan Rekrutmen')</title>
     <link rel="icon" type="image/png" href="{{ asset('images/space-and-shapes-logo.png') }}">
-    <meta name="description" content="Temukan lowongan kerja dan kesempatan karier yang tepat untuk perjalanan profesional Anda.">
+    <meta name="description" content="Temukan lowongan kerja dan kesempatan karier yang tepat untuk perjalanan profesionalmu.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
@@ -41,7 +41,7 @@
     <footer class="footer" id="tentang">
         <div class="container footer-inner">
             <a class="brand footer-brand" href="{{ route('vacancies.index') }}"><img class="brand-logo" src="{{ asset('images/space-and-shapes-logo.png') }}" alt="Space &amp; Shapes"></a>
-            <p>Temukan ruang untuk bertumbuh dan berkarya.</p>
+            <p>Temukan ruang untuk bertumbuh dan berkarya. <a class="footer-link" href="{{ route('privacy') }}">Kebijakan privasi</a></p>
             <span>© {{ date('Y') }} Space &amp; Shapes. Semua hak dilindungi.</span>
         </div>
     </footer>

@@ -28,7 +28,7 @@ class PasswordResetController extends Controller
         $request->validate(['email' => ['required', 'email']]);
 
         try {
-            $status = Password::sendResetLink(['email' => $request->string('email')->toString(), 'role' => 'applicant']);
+            $status = Password::sendResetLink(['email' => $request->string('email')->toString(), 'peran' => 'applicant']);
         } catch (Throwable $exception) {
             Log::error('Password reset email could not be sent.', ['exception' => $exception]);
 
@@ -57,11 +57,11 @@ class PasswordResetController extends Controller
         ]);
 
         $status = Password::reset(
-            [...$validated, 'role' => 'applicant'],
+            [...$validated, 'peran' => 'applicant'],
             function (User $user, string $password) {
-                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)]);
+                $user->forceFill(['kata_sandi' => $password, 'token_ingat' => Str::random(60)]);
                 // Opening the link from the inbox proves the applicant owns this email.
-                $user->email_verified_at ??= now();
+                $user->email_terverifikasi_pada ??= now();
                 $user->save();
                 event(new PasswordReset($user));
             }

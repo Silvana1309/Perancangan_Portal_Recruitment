@@ -17,14 +17,14 @@
         </div>
         <span class="eyebrow eyebrow-dark">DASHBOARD HRD</span>
         <h1>Masuk tim HRD</h1>
-        <p>Khusus akun HRD. Pelamar silakan masuk melalui portal karier.</p>
+        <p>Khusus akun HRD. Pelamar silakan masuk melalui portal karier.@if (config('app.hrd_two_factor')) Setelah kata sandi benar, kami mengirim kode verifikasi ke email Anda.@endif</p>
         @if (session('success'))
             <div class="alert-success" role="status">{{ session('success') }}</div>
         @endif
         @if ($errors->any())
             <div class="alert-error" role="alert">{{ $errors->first() }}</div>
         @endif
-        <form class="application-form" method="POST" action="{{ route('hrd.login.store') }}">
+        <form data-submit-once class="application-form" method="POST" action="{{ route('hrd.login.store') }}">
             @csrf
             <label for="email">Email HRD</label>
             <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\RealEmail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -17,14 +18,14 @@ class CreateHrdUser extends Command
     public function handle(): int
     {
         $name = $this->ask('Nama HRD');
-        $email = $this->ask('Email HRD');
+        $email = strtolower(trim((string) $this->ask('Email HRD (harus bisa menerima kode login)')));
         $password = $this->secret('Kata sandi (minimal 8 karakter)');
 
         $validator = Validator::make(
             compact('name', 'email', 'password'),
             [
                 'name' => ['required', 'string', 'max:150'],
-                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'email' => ['required', 'email:rfc,strict', 'max:255', new RealEmail, 'unique:pengguna,email'],
                 'password' => ['required', 'string', Password::min(8)],
             ],
         );
@@ -38,10 +39,10 @@ class CreateHrdUser extends Command
         }
 
         User::create([
-            'name' => $name,
+            'nama' => $name,
             'email' => $email,
-            'password' => Hash::make($password),
-            'role' => 'hrd',
+            'kata_sandi' => Hash::make($password),
+            'peran' => 'hrd',
         ]);
 
         $this->info("Akun HRD {$email} berhasil dibuat.");

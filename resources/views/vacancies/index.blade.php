@@ -9,11 +9,13 @@
             <h1>Kerja yang baik,<br><span>hidup yang berarti.</span></h1>
             <p>Temukan pekerjaan yang sesuai dengan potensimu. Mari tumbuh dan ciptakan dampak bersama.</p>
             <a class="button button-light" href="#lowongan">Jelajahi lowongan <span aria-hidden="true">↓</span></a>
-            <div class="hero-stats">
-                <div><strong>{{ $vacancies->total() }}<span>+</span></strong><small>Posisi terbuka</small></div>
-                <div><strong>Space<span>&</span></strong><small>Shapes</small></div>
-                <div><strong>01<span>—</span></strong><small>Langkah awal kariermu</small></div>
-            </div>
+            @if ($openSummary['count'] > 0)
+                <dl class="hero-stats">
+                    <div><dt>Posisi terbuka</dt><dd>{{ $openSummary['count'] }} posisi</dd></div>
+                    <div><dt>Lokasi</dt><dd>{{ $openSummary['locations']->take(2)->implode(', ') }}{{ $openSummary['locations']->count() > 2 ? ' +'.($openSummary['locations']->count() - 2) : '' }}</dd></div>
+                    <div><dt>Sistem kerja</dt><dd>{{ $openSummary['workplaces']->implode(' & ') }}</dd></div>
+                </dl>
+            @endif
             <div class="hero-decoration decoration-one"></div>
             <div class="hero-decoration decoration-two"></div>
         </div>
@@ -26,10 +28,12 @@
                 <h2>Lowongan terbaru</h2>
                 <p>Kesempatan baru untuk membawa kariermu ke level berikutnya.</p>
             </div>
-            <span class="open-count">{{ $vacancies->total() }} posisi tersedia <span aria-hidden="true">↗</span></span>
+            @fragment('vacancy-count')
+                <span class="open-count" data-ajax-region="vacancy-count">{{ $vacancies->total() }} posisi tersedia</span>
+            @endfragment
         </div>
 
-        <form class="search-panel" action="{{ route('vacancies.index') }}" method="GET">
+        <form class="search-panel" action="{{ route('vacancies.index') }}" method="GET" data-ajax-filter>
             <label class="search-field">
                 <span class="field-icon" aria-hidden="true">⌕</span>
                 <span class="visually-hidden">Posisi</span>
@@ -78,24 +82,27 @@
             <div class="alert-success" role="status">{{ session('success') }}</div>
         @endif
 
+        @fragment('vacancy-results')
+        <div data-ajax-region="vacancy-results" aria-live="polite">
         <div class="job-list">
             @forelse ($vacancies as $vacancy)
                 <article class="job-card">
-                    <div class="company-mark">{{ strtoupper(mb_substr($vacancy->department, 0, 1)) }}</div>
+                    <div class="company-mark">{{ strtoupper(mb_substr($vacancy->departemen, 0, 1)) }}</div>
                     <div class="job-main">
                         <div class="job-title-row">
-                            <h3><a href="{{ route('vacancies.show', $vacancy) }}">{{ $vacancy->title }}</a></h3>
-                            <span class="job-type">{{ $vacancy->employment_type }}</span>
+                            <h3><a href="{{ route('vacancies.show', $vacancy) }}">{{ $vacancy->judul }}</a></h3>
+                            <span class="job-type">{{ $vacancy->jenis_pekerjaan }}</span>
                         </div>
-                        <p class="job-department">{{ $vacancy->department }} <span>·</span> {{ $vacancy->workplace }}</p>
+                        <p class="job-department">{{ $vacancy->departemen }} <span>·</span> {{ $vacancy->sistem_kerja }}</p>
                         <div class="job-meta">
-                            <span><span aria-hidden="true">⌖</span> {{ $vacancy->location }}</span>
-                            @if ($vacancy->salary_range)
-                                <span><span aria-hidden="true">↗</span> {{ $vacancy->salary_range }}</span>
+                            <span><span aria-hidden="true">⌖</span> {{ $vacancy->lokasi }}</span>
+                            <span class="job-salary"><span class="visually-hidden">Gaji:</span>{{ $vacancy->rentang_gaji ?: 'Gaji dirahasiakan' }}</span>
+                            @if ($vacancy->tanggal_tutup)
+                                <span class="job-closing">Tutup {{ $vacancy->tanggal_tutup->translatedFormat('j M Y') }}</span>
                             @endif
                         </div>
                     </div>
-                    <a class="job-arrow" href="{{ route('vacancies.show', $vacancy) }}" aria-label="Lihat {{ $vacancy->title }}">↗</a>
+                    <a class="job-arrow" href="{{ route('vacancies.show', $vacancy) }}" aria-label="Lihat {{ $vacancy->judul }}">↗</a>
                 </article>
             @empty
                 <div class="empty-state">
@@ -108,8 +115,12 @@
         </div>
 
         <div class="pagination-wrap">{{ $vacancies->links() }}</div>
+        </div>
+        @endfragment
     </section>
 
+    {{-- Only useful once the list runs over more than one page; with a few vacancies it just repeats the list link. --}}
+    @if ($vacancies->hasPages())
     <section class="banner-section container">
         <div class="banner-card">
             <div>
@@ -121,4 +132,5 @@
             <div class="banner-sparkle" aria-hidden="true">✳</div>
         </div>
     </section>
+    @endif
 @endsection

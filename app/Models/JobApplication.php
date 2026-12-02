@@ -11,39 +11,76 @@ class JobApplication extends Model
 {
     use HasFactory;
 
+    public const CREATED_AT = 'dibuat_pada';
+
+    public const UPDATED_AT = 'diperbarui_pada';
+
+    protected $table = 'lamaran';
+
     protected $fillable = [
-        'vacancy_id',
-        'user_id',
-        'full_name',
+        'id_lowongan',
+        'id_pengguna',
+        'nama_lengkap',
         'email',
-        'phone',
-        'cover_letter',
-        'resume_path',
+        'no_telepon',
+        'surat_lamaran',
+        'file_cv',
         'status',
-        'ai_score',
-        'ai_analysis',
+        'jadwal_wawancara',
+        'lokasi_wawancara',
+        'catatan_hrd',
+        'persetujuan_ai_pada',
+        'skor_ai',
+        'hasil_analisis_ai',
+        'id_prompt_ai',
     ];
 
     public function vacancy(): BelongsTo
     {
-        return $this->belongsTo(Vacancy::class);
+        return $this->belongsTo(Vacancy::class, 'id_lowongan');
     }
 
     public function applicant(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'id_pengguna');
     }
 
     public function histories(): HasMany
     {
-        return $this->hasMany(ApplicationHistory::class)->latest();
+        return $this->hasMany(ApplicationHistory::class, 'id_lamaran')->latest();
+    }
+
+    /**
+     * The prompt version the AI analysis was made with (NULL for analyses made before prompts were stored).
+     */
+    public function promptAi(): BelongsTo
+    {
+        return $this->belongsTo(PromptAi::class, 'id_prompt_ai');
     }
 
     protected function casts(): array
     {
         return [
-            'ai_score' => 'integer',
-            'ai_analysis' => 'array',
+            'skor_ai' => 'integer',
+            'hasil_analisis_ai' => 'array',
+            'jadwal_wawancara' => 'datetime',
+            'persetujuan_ai_pada' => 'datetime',
         ];
+    }
+
+    /**
+     * Interview schedule in plain Indonesian, e.g. "Senin, 24 November 2026 pukul 10.00 WIB".
+     */
+    public function interviewSchedule(): ?string
+    {
+        return $this->jadwal_wawancara
+            ? $this->jadwal_wawancara->locale('id')->translatedFormat('l, j F Y').' pukul '.$this->jadwal_wawancara->format('H.i').' WIB'
+            : null;
+    }
+
+    public function interviewLocationIsLink(): bool
+    {
+        return (bool) filter_var($this->lokasi_wawancara, FILTER_VALIDATE_URL)
+            && preg_match('#^https?://#i', (string) $this->lokasi_wawancara);
     }
 }

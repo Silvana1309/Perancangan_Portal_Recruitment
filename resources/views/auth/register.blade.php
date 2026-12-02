@@ -14,12 +14,13 @@
             @if ($errors->any())
                 <div class="alert-error" role="alert">{{ $errors->first() }}</div>
             @endif
-            <form class="application-form" method="POST" action="{{ route('register.store') }}">
+            <form data-submit-once class="application-form" method="POST" action="{{ route('register.store') }}">
                 @csrf
                 <label for="name">Nama lengkap</label>
                 <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required>
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required>
+                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" placeholder="nama@gmail.com" aria-describedby="email-hint" required>
+                <small id="email-hint" class="field-hint">Gunakan email aktif milikmu. Kode verifikasi 6 angka akan dikirim ke email ini.</small>
                 <label for="password">Kata sandi (minimal 8 karakter)</label>
                 <input id="password" name="password" type="password" autocomplete="new-password" required>
                 <label for="password_confirmation">Ulangi kata sandi</label>

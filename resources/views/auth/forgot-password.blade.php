@@ -17,10 +17,10 @@
             @if ($errors->any())
                 <div class="alert-error" role="alert">{{ $errors->first() }}</div>
             @endif
-            <form class="application-form" method="POST" action="{{ route('password.email') }}">
+            <form data-submit-once class="application-form" method="POST" action="{{ route('password.email') }}">
                 @csrf
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required autofocus>
+                <input id="email" name="email" type="email" value="{{ old('email', request()->query('email')) }}" autocomplete="email" required autofocus>
                 <button class="button button-primary button-full" type="submit">Kirim link atur ulang <span aria-hidden="true">→</span></button>
             </form>
             <p class="auth-switch">Sudah ingat kata sandi? <a href="{{ route('login') }}">Kembali masuk</a></p>

@@ -15,9 +15,14 @@
                 <div class="alert-success" role="status">{{ session('success') }}</div>
             @endif
             @if ($errors->any())
-                <div class="alert-error" role="alert">{{ $errors->first() }}</div>
+                <div class="alert-error" role="alert">
+                    {{ $errors->first() }}
+                    @if (session('show_reset_hint'))
+                        <br>Lupa kata sandi? <a href="{{ route('password.request', ['email' => old('email')]) }}">Atur ulang di sini</a>. Belum punya akun? <a href="{{ route('register') }}">Daftar dulu</a>.
+                    @endif
+                </div>
             @endif
-            <form class="application-form" method="POST" action="{{ route('login.store') }}">
+            <form data-submit-once class="application-form" method="POST" action="{{ route('login.store') }}">
                 @csrf
                 <label for="email">Email</label>
                 <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>

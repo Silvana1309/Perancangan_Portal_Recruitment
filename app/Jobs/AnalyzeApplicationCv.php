@@ -6,6 +6,7 @@ use App\Models\ApplicationHistory;
 use App\Models\JobApplication;
 use App\Services\GeminiCvScreeningService;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -24,9 +25,16 @@ class AnalyzeApplicationCv
         // Each CV gets its own time budget when several are analyzed in one request.
         set_time_limit(150);
 
+        // The analysis can be started from two places (after the response, or by the status page); the lock makes
+        // sure one CV is never sent to Gemini twice at the same time.
+        Cache::lock('analyze-cv:'.$this->application->id, 180)->get(fn () => $this->analyze($screening));
+    }
+
+    private function analyze(GeminiCvScreeningService $screening): void
+    {
         $application = $this->application->fresh();
 
-        if (! $application || $application->ai_score !== null || ! $screening->isConfigured()) {
+        if (! $application || $application->skor_ai !== null || ! $screening->isConfigured()) {
             return;
         }
 
@@ -39,10 +47,10 @@ class AnalyzeApplicationCv
             ]);
 
             ApplicationHistory::create([
-                'job_application_id' => $application->id,
-                'type' => 'screening',
-                'title' => 'Analisis AI otomatis gagal',
-                'description' => $exception->getMessage().' HRD dapat menjalankan analisis ulang secara manual.',
+                'id_lamaran' => $application->id,
+                'jenis' => 'screening',
+                'judul' => 'Analisis AI otomatis gagal',
+                'keterangan' => $exception->getMessage().' HRD dapat menjalankan analisis ulang secara manual.',
             ]);
         }
     }

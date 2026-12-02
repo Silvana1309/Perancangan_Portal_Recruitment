@@ -8,16 +8,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('role')->default('applicant')->index();
+        Schema::table('pengguna', function (Blueprint $table) {
+            $table->string('peran')->default('applicant')->index();
         });
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropIndex(['role']);
-            $table->dropColumn('role');
+        Schema::table('pengguna', function (Blueprint $table) {
+            $table->dropIndex(['peran']);
+            $table->dropColumn('peran');
         });
     }
 };

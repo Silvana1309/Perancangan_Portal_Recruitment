@@ -14,7 +14,7 @@
             @if ($errors->any())
                 <div class="alert-error" role="alert">{{ $errors->first() }}</div>
             @endif
-            <form class="application-form" method="POST" action="{{ route('password.update') }}">
+            <form data-submit-once class="application-form" method="POST" action="{{ route('password.update') }}">
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
                 <label for="email">Email</label>

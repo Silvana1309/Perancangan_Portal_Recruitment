@@ -57,6 +57,9 @@ return [
     // Separate address for the HRD dashboard; leave empty to serve it under /hrd on APP_URL.
     'hrd_url' => env('HRD_URL'),
 
+    // HRD login asks for a 6-digit code sent by email after the password. Turn off only if email cannot be sent.
+    'hrd_two_factor' => (bool) env('HRD_TWO_FACTOR', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
@@ -68,7 +71,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Portal users are in Indonesia, so every time shown and stored is WIB.
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------
@@ -81,7 +85,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'id'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
